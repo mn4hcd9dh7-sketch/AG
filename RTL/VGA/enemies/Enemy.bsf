@@ -1,0 +1,72 @@
+/*
+WARNING: Do NOT edit the input and output ports in this file in a text
+editor if you plan to continue editing the block that represents it in
+the Block Editor! File corruption is VERY likely to occur.
+*/
+/*
+Copyright (C) 2017  Intel Corporation. All rights reserved.
+Your use of Intel Corporation's design tools, logic functions 
+and other software and tools, and its AMPP partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Intel Program License 
+Subscription Agreement, the Intel Quartus Prime License Agreement,
+the Intel MegaCore Function License Agreement, or other 
+applicable license agreement, including, without limitation, 
+that your use is for the sole purpose of programming logic 
+devices manufactured by Intel and sold by Intel or its 
+authorized distributors.  Please refer to the applicable 
+agreement for further details.
+*/
+(header "symbol" (version "1.2"))
+(symbol
+	(rect 16 16 312 144)
+	(text "Enemy" (rect 5 0 62 23)(font "Intel Clear" (font_size 6)))
+	(text "inst" (rect 8 104 37 124)(font "Ink Free" (font_size 6)))
+	(port
+		(pt 0 32)
+		(input)
+		(text "pixelX[10..0]" (rect 0 0 107 23)(font "Intel Clear" (font_size 6)))
+		(text "pixelX[10..0]" (rect 21 27 128 50)(font "Intel Clear" (font_size 6)))
+		(line (pt 0 32)(pt 16 32)(line_width 3))
+	)
+	(port
+		(pt 0 48)
+		(input)
+		(text "pixelY[10..0]" (rect 0 0 107 23)(font "Intel Clear" (font_size 6)))
+		(text "pixelY[10..0]" (rect 21 43 128 66)(font "Intel Clear" (font_size 6)))
+		(line (pt 0 48)(pt 16 48)(line_width 3))
+	)
+	(port
+		(pt 0 64)
+		(input)
+		(text "clk" (rect 0 0 23 23)(font "Intel Clear" (font_size 6)))
+		(text "clk" (rect 21 59 44 82)(font "Intel Clear" (font_size 6)))
+		(line (pt 0 64)(pt 16 64))
+	)
+	(port
+		(pt 0 80)
+		(input)
+		(text "resetN" (rect 0 0 56 23)(font "Intel Clear" (font_size 6)))
+		(text "resetN" (rect 21 75 77 98)(font "Intel Clear" (font_size 6)))
+		(line (pt 0 80)(pt 16 80))
+	)
+	(port
+		(pt 296 32)
+		(output)
+		(text "enemyDR" (rect 0 0 82 23)(font "Intel Clear" (font_size 6)))
+		(text "enemyDR" (rect 193 27 275 50)(font "Intel Clear" (font_size 6)))
+		(line (pt 296 32)(pt 280 32))
+	)
+	(port
+		(pt 296 48)
+		(output)
+		(text "enemyRGB[7..0]" (rect 0 0 136 23)(font "Intel Clear" (font_size 6)))
+		(text "enemyRGB[7..0]" (rect 139 43 275 66)(font "Intel Clear" (font_size 6)))
+		(line (pt 296 48)(pt 280 48)(line_width 3))
+	)
+	(drawing
+		(rectangle (rect 16 16 280 112))
+	)
+)

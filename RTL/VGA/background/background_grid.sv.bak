@@ -1,0 +1,135 @@
+//=============================================================================
+// Module: background_grid
+//
+// Description:
+//   Top-level module for the game's background. It maintains a 2D map of
+//   cell types and, based on the current pixel coordinates, determines which
+//   background tile to display. It uses a router to multiplex the outputs
+//   from various bitmap submodules.
+//=============================================================================
+module background_grid (
+    //----------- System Inputs -----------
+    input  logic        clk,
+    input  logic        resetN,
+    input  logic [10:0] pixelX,
+    input  logic [10:0] pixelY,
+    input  logic        startOfFrame, // Unused in this module, but kept for interface consistency
+
+    //----------- Video Outputs -----------
+    output logic        drawingRequest,
+    output logic [7:0]  RGBout,
+    output logic [3:0]  cell_type_at_xy // Optional debug output
+);
+
+//=============================================================================
+// Grid and Cell Parameters
+//=============================================================================
+localparam int GRID_W = 20;
+localparam int GRID_H = 15;
+localparam int CELL_SIZE = 32;
+
+// Calculate the number of bits needed for addressing
+localparam int CELL_X_BITS = $clog2(GRID_W);     // 5 bits for 20 cells
+localparam int CELL_Y_BITS = $clog2(GRID_H);     // 4 bits for 15 cells
+localparam int OFFSET_BITS = $clog2(CELL_SIZE); // 5 bits for 32x32 cells
+
+//=============================================================================
+// Cell Type Definition (Extensible)
+//=============================================================================
+typedef enum logic [3:0] {
+    GRASS,
+    WALL_PERM,
+    WALL_SOFT
+    // Add new cell types here, e.g., WATER, LAVA etc.
+} cell_type_e;
+
+//=============================================================================
+// Cell Map and Initialization
+//=============================================================================
+// A synthesizable constant matrix defining the initial level layout.
+const cell_type_e cell_map_init [0:GRID_H-1][0:GRID_W-1] = '{
+    // Row 0: All Grass
+    '{GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS},
+    // Row 1: All Grass
+    '{GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS},
+    // Row 2: All Permanent Walls
+    '{WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM},
+    // Row 3 to 13: Permanent Wall borders, Grass inside
+    '{WALL_PERM,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,WALL_PERM},
+    '{WALL_PERM,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,WALL_PERM},
+    '{WALL_PERM,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,WALL_PERM},
+    '{WALL_PERM,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,WALL_PERM},
+    '{WALL_PERM,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,WALL_PERM},
+    '{WALL_PERM,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,WALL_PERM},
+    '{WALL_PERM,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,WALL_PERM},
+    '{WALL_PERM,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,WALL_PERM},
+    '{WALL_PERM,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,WALL_PERM},
+    '{WALL_PERM,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,GRASS,WALL_PERM},
+    // Row 14: All Permanent Walls
+    '{WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM,WALL_PERM}
+};
+
+// The cell_map is a ROM, directly initialized from the constant matrix.
+cell_type_e cell_map [0:GRID_H-1][0:GRID_W-1] = cell_map_init;
+
+//=============================================================================
+// Coordinate and Map Lookup Logic
+//=============================================================================
+logic [CELL_X_BITS-1:0] cellX;
+logic [CELL_Y_BITS-1:0] cellY;
+logic [OFFSET_BITS-1:0] offsetX;
+logic [OFFSET_BITS-1:0] offsetY;
+
+// Calculate cell coordinates and intra-cell offsets using efficient bit-shifts
+assign cellX   = pixelX >> OFFSET_BITS; // pixelX / 32
+assign cellY   = pixelY >> OFFSET_BITS; // pixelY / 32
+assign offsetX = pixelX[OFFSET_BITS-1:0];
+assign offsetY = pixelY[OFFSET_BITS-1:0];
+
+// Look up the cell type for the current coordinates
+cell_type_e current_cell_type;
+assign current_cell_type = cell_map[cellY][cellX];
+assign cell_type_at_xy   = current_cell_type; // Assign to debug output
+
+//=============================================================================
+// Instantiate Bitmap Submodules and Router
+//=============================================================================
+// --- Internal wires for connecting bitmaps to the router ---
+logic grass_dr;
+logic [7:0] grass_rgb;
+logic wall_perm_dr;
+logic [7:0] wall_perm_rgb;
+logic wall_soft_dr;
+logic [7:0] wall_soft_rgb;
+
+// --- Assume these bitmap modules already exist ---
+grass_bitmap grass_inst (
+    .offsetX(offsetX), .offsetY(offsetY),
+    .drawingRequest(grass_dr), .RGBout(grass_rgb)
+);
+
+wall_perm_bitmap wall_perm_inst (
+    .offsetX(offsetX), .offsetY(offsetY),
+    .drawingRequest(wall_perm_dr), .RGBout(wall_perm_rgb)
+);
+
+wall_soft_bitmap wall_soft_inst (
+    .offsetX(offsetX), .offsetY(offsetY),
+    .drawingRequest(wall_soft_dr), .RGBout(wall_soft_rgb)
+);
+
+
+// --- Instantiate the router to select the correct bitmap ---
+type_to_bitmap_router router_inst (
+    .cell_type      (current_cell_type),
+    .grass_dr       (grass_dr),
+    .grass_rgb      (grass_rgb),
+    .wall_perm_dr   (wall_perm_dr),
+    .wall_perm_rgb  (wall_perm_rgb),
+    .wall_soft_dr   (wall_soft_dr),
+    .wall_soft_rgb  (wall_soft_rgb),
+    .final_dr       (drawingRequest),
+    .final_rgb      (RGBout)
+);
+
+endmodule

@@ -1,0 +1,57 @@
+//=============================================================================
+// Module: type_to_bitmap_router
+//
+// Description:
+//   A combinatorial multiplexer that selects a drawingRequest and RGB output
+//   from one of several bitmap sources based on an input cell_type.
+//   Designed to be easily extensible.
+//=============================================================================
+module type_to_bitmap_router (
+    //----------- Control Input -----------
+    input  cell_type_e cell_type,
+
+    //----------- Inputs from Bitmaps -----------
+    input  logic       grass_dr,
+    input  logic [7:0] grass_rgb,
+    input  logic       wall_perm_dr,
+    input  logic [7:0] wall_perm_rgb,
+    input  logic       wall_soft_dr,
+    input  logic [7:0] wall_soft_rgb,
+    // Add inputs for new bitmaps here
+
+    //----------- Final Muxed Outputs -----------
+    output logic       final_dr,
+    output logic [7:0] final_rgb
+);
+
+always_comb begin
+    // Default to a non-drawing state
+    final_dr  = 1'b0;
+    final_rgb = 8'h00;
+
+    case (cell_type)
+        GRASS: begin
+            final_dr  = grass_dr;
+            final_rgb = grass_rgb;
+        end
+        WALL_PERM: begin
+            final_dr  = wall_perm_dr;
+            final_rgb = wall_perm_rgb;
+        end
+        WALL_SOFT: begin
+            final_dr  = wall_soft_dr;
+            final_rgb = wall_soft_rgb;
+        end
+        // To extend, add a new case for your new cell type:
+        // WATER: begin
+        //     final_dr  = water_dr;
+        //     final_rgb = water_rgb;
+        // end
+        default: begin
+            final_dr  = 1'b0;
+            final_rgb = 8'hFF; // Default to white for unknown types
+        end
+    endcase
+end
+
+endmodule

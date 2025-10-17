@@ -1,0 +1,50 @@
+//=============================================================================
+// Package: game_pkg
+//
+// Description:
+//   A central package for defining shared types, parameters, and game assets.
+//=============================================================================
+package game_pkg;
+
+//=============================================================================
+// Type Definitions
+//=============================================================================
+typedef enum logic [3:0] {
+    GRASS,      // 0
+    wallPerm,   // 1
+    wallSoft,   // 2
+    wallfull,   // 3
+    walldmg     // 4
+} cell_type_e;
+
+//=============================================================================
+// Global Game Parameters
+//=============================================================================
+// --- Grid and Cell Parameters ---
+localparam int GRID_W = 20;
+localparam int GRID_H = 15;
+localparam int CELL_SIZE = 32;
+
+// --- Object and Bitmap Parameters ---
+localparam int OBJECT_WIDTH_X = 32;
+localparam int OBJECT_HEIGHT_Y = 32;
+localparam int OBJECT_NUM = 5;
+localparam logic [7:0] TRANSPARENT_COLOR = 8'hFF;
+
+//=============================================================================
+// Game Assets (Bitmaps)
+//=============================================================================
+const logic [0:OBJECT_NUM-1][0:OBJECT_HEIGHT_Y-1][0:OBJECT_WIDTH_X-1][7:0] object_colors = '{
+    // grass image : 0
+    '{...}, // Bitmap data remains the same
+    // permenant wall image:1
+    '{...}, // Bitmap data remains the same
+    // wooden wall image : 2
+    '{...}, // Bitmap data remains the same
+    // full wall image :3
+    '{...}, // Bitmap data remains the same
+    // damage wall image :4
+    '{...}  // Bitmap data remains the same
+};
+
+endpackage
